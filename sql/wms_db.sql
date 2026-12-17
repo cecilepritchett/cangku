@@ -4,7 +4,7 @@
 --    product      商品档案
 --    supplier     供应商档案
 --    stock_record 出入库记录（关联商品与供应商）
---    sys_user     登录用户（MD5 加盐存密码）
+--    sys_user     登录用户（BCrypt 哈希存密码，自带随机盐）
 --  执行：mysql -uroot -p < wms_db.sql  或在 Navicat 中运行
 -- ============================================================
 
@@ -21,7 +21,7 @@ DROP TABLE IF EXISTS `sys_user`;
 CREATE TABLE `sys_user` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `username` varchar(50) NOT NULL COMMENT '登录名',
-  `password` varchar(64) NOT NULL COMMENT 'MD5(明文+盐)',
+  `password` varchar(100) NOT NULL COMMENT 'BCrypt 哈希（60 字符，自带随机盐）',
   `name` varchar(50) DEFAULT NULL COMMENT '显示姓名',
   `role` varchar(20) DEFAULT 'keeper' COMMENT '角色 admin/keeper',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -29,10 +29,10 @@ CREATE TABLE `sys_user` (
   UNIQUE INDEX `uk_username`(`username`)
 ) ENGINE = InnoDB COMMENT = '系统登录用户表';
 
--- 演示账号：admin / admin123，keeper / keeper123（盐 wms2026）
+-- 演示账号：admin / admin123，keeper / keeper123（BCrypt 哈希，每次生成结果不同、自带随机盐）
 INSERT INTO `sys_user` (`username`, `password`, `name`, `role`) VALUES
-('admin',  '11e5b294fd7e3b7ccf6ccb41704ed71c', '系统管理员', 'admin'),
-('keeper', '37f20b06add3cee80fe8f16bac5c5e73', '仓管员小李', 'keeper');
+('admin',  '$2a$10$hbrIqE8UVX8Pw7ULF/W8xuSKqKVmWJFdM5P5WmyyYR5hMD/zHW4uu', '系统管理员', 'admin'),
+('keeper', '$2a$10$UPoQoY5LOMEUT0PMpuEW/eDa07xadO7/m5hJQW.g5Xs7w51dV.FsK', '仓管员小李', 'keeper');
 
 -- ----------------------------
 -- 商品表

@@ -5,7 +5,7 @@ import java.util.Date;
 
 /**
  * 系统登录用户（管理员 / 仓管员）。
- * 原模板用"学号即密码"，这里改为独立用户表 + MD5 加盐存储。
+ * 原模板用"学号即密码"，这里改为独立用户表 + BCrypt 哈希存储（自带随机盐）。
  */
 public class SysUser implements Serializable {
 
@@ -13,7 +13,7 @@ public class SysUser implements Serializable {
 
     private Integer id;
     private String username;
-    private String password;   // MD5(明文 + 盐)
+    private String password;   // BCrypt 哈希（60 字符，自带随机盐）
     private String name;       // 显示姓名
     private String role;       // admin / keeper
     private Date createTime;

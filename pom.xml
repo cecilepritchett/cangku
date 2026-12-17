@@ -78,6 +78,13 @@
             <version>${mysql.version}</version>
         </dependency>
 
+        <!-- ========== 密码哈希：BCrypt（自带随机盐，替代 MD5 固定盐） ========== -->
+        <dependency>
+            <groupId>org.mindrot</groupId>
+            <artifactId>jbcrypt</artifactId>
+            <version>0.4</version>
+        </dependency>
+
         <!-- ========== Servlet & JSP ========== -->
         <dependency>
             <groupId>javax.servlet</groupId>
