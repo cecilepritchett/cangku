@@ -1,7 +1,7 @@
 package org.example.controller;
 
-import org.example.entity.Student;
-import org.example.service.StudentService;
+import org.example.entity.SysUser;
+import org.example.service.SysUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,35 +21,28 @@ public class UserController {
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
     @Autowired
-    private StudentService studentService;
+    private SysUserService sysUserService;
 
     @PostMapping("/login")
     @ResponseBody
-    public Map<String, Object> login(String studentNo, String password, HttpSession session) {
+    public Map<String, Object> login(String username, String password, HttpSession session) {
         Map<String, Object> result = new HashMap<>();
-
         try {
-            Student student = studentService.getStudentByNo(studentNo);
-            if (student != null) {
-                if (password.equals(student.getStudentNo())) {
-                    session.setAttribute("student", student);
-                    result.put("code", 1);
-                    result.put("msg", "登录成功");
-                    logger.info("登录成功：{} - {}", studentNo, student.getName());
-                } else {
-                    result.put("code", 0);
-                    result.put("msg", "密码错误");
-                }
+            SysUser user = sysUserService.login(username, password);
+            if (user != null) {
+                session.setAttribute("user", user);
+                result.put("code", 1);
+                result.put("msg", "登录成功");
+                logger.info("登录成功：{}", username);
             } else {
                 result.put("code", 0);
-                result.put("msg", "学号不存在");
+                result.put("msg", "用户名或密码错误");
             }
         } catch (Exception e) {
             logger.error("登录异常", e);
             result.put("code", -1);
             result.put("msg", "系统异常");
         }
-
         return result;
     }
 

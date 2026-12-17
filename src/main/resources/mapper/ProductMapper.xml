@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.ProductMapper">
+
+    <resultMap id="BaseResultMap" type="org.example.entity.Product">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="sku_no" property="skuNo" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="spec" property="spec" jdbcType="VARCHAR"/>
+        <result column="category" property="category" jdbcType="VARCHAR"/>
+        <result column="unit" property="unit" jdbcType="VARCHAR"/>
+        <result column="price" property="price" jdbcType="DECIMAL"/>
+        <result column="stock" property="stock" jdbcType="INTEGER"/>
+        <result column="min_stock" property="minStock" jdbcType="INTEGER"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insertProduct" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (sku_no, name, spec, category, unit, price, stock, min_stock)
+        VALUES (#{skuNo}, #{name}, #{spec}, #{category}, #{unit}, #{price}, #{stock}, #{minStock})
+    </insert>
+
+    <delete id="deleteProductById">
+        DELETE FROM product WHERE id = #{id}
+    </delete>
+
+    <update id="updateProduct">
+        UPDATE product
+        SET sku_no = #{skuNo},
+            name = #{name},
+            spec = #{spec},
+            category = #{category},
+            unit = #{unit},
+            price = #{price},
+            min_stock = #{minStock}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectAllProducts" resultMap="BaseResultMap">
+        SELECT * FROM product ORDER BY id DESC
+    </select>
+
+    <select id="selectProductById" resultMap="BaseResultMap">
+        SELECT * FROM product WHERE id = #{id}
+    </select>
+
+    <select id="selectProductBySku" resultMap="BaseResultMap">
+        SELECT * FROM product WHERE sku_no = #{skuNo}
+    </select>
+
+    <!-- 动态 SQL：关键字可命中 名称 / 编码 / 分类 / 规格 -->
+    <select id="searchProducts" resultMap="BaseResultMap">
+        SELECT * FROM product
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                     OR sku_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR category LIKE CONCAT('%', #{keyword}, '%')
+                     OR spec LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <delete id="deleteProducts">
+        DELETE FROM product WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 入库：库存增加 -->
+    <update id="increaseStock">
+        UPDATE product SET stock = stock + #{quantity} WHERE id = #{id}
+    </update>
+
+    <!-- 出库：库存减少，stock >= quantity 保证不会扣成负数；
+         影响行数为 0 即库存不足，由 Service 层判断并回滚 -->
+    <update id="decreaseStock">
+        UPDATE product SET stock = stock - #{quantity}
+        WHERE id = #{id} AND stock >= #{quantity}
+    </update>
+
+    <!-- ===== dashboard 统计 ===== -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM product
+    </select>
+
+    <select id="sumStock" resultType="int">
+        SELECT IFNULL(SUM(stock), 0) FROM product
+    </select>
+
+    <select id="countLowStock" resultType="int">
+        SELECT COUNT(*) FROM product WHERE stock &lt; min_stock
+    </select>
+
+    <select id="selectLowStock" resultMap="BaseResultMap">
+        SELECT * FROM product WHERE stock &lt; min_stock
+        ORDER BY stock ASC LIMIT #{limit}
+    </select>
+
+    <select id="selectCategoryStock" resultType="java.util.HashMap">
+        SELECT category AS category, IFNULL(SUM(stock), 0) AS totalStock
+        FROM product
+        GROUP BY category
+        ORDER BY totalStock DESC
+    </select>
+
+</mapper>
