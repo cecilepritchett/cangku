@@ -79,15 +79,63 @@ public class StockRecordServiceImpl implements StockRecordService {
 
     @Override
     public boolean deleteRecord(Integer id) {
-        if (id == null) return false;
-        // 已知简化：删除单据仅删记录，不自动回滚库存（见 README）
-        return stockRecordMapper.deleteStockRecordById(id) > 0;
+        if (id == null) {
+            throw new IllegalArgumentException("记录不存在");
+        }
+        StockRecord record = stockRecordMapper.selectStockRecordById(id);
+        if (record == null) {
+            throw new IllegalArgumentException("记录不存在或已被删除");
+        }
+        // 删除单据不是简单删流水：同一事务里按类型反向调账
+        adjustStockForDelete(record);
+        int deleted = stockRecordMapper.deleteStockRecordById(id);
+        if (deleted == 0) {
+            throw new IllegalArgumentException("记录不存在或已被删除");
+        }
+        logger.info("删除出入库记录并冲销库存：id={}, type={}, product={}, qty={}",
+                id, record.getType(), record.getProductId(), record.getQuantity());
+        return true;
     }
 
     @Override
     public boolean deleteRecords(List<Integer> ids) {
-        if (ids == null || ids.isEmpty()) return false;
-        return stockRecordMapper.deleteStockRecords(ids) > 0;
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        // 不直接批量删：逐条复用单条删除（各自冲销库存），全部成功才提交，
+        // 任意一条抛异常（如入库单库存不足）→ 整批回滚
+        for (Integer id : ids) {
+            deleteRecord(id);
+        }
+        return true;
+    }
+
+    /**
+     * 删除记录前反向调账：
+     * 入库单当时加了库存 → 删除时用条件更新冲减库存，库存不足（货已出掉）则拒绝删除；
+     * 出库单当时减了库存 → 删除时回补库存。
+     * 抛出的 IllegalArgumentException 会触发事务回滚。
+     */
+    private void adjustStockForDelete(StockRecord record) {
+        if (record.getProductId() == null || record.getQuantity() == null || record.getQuantity() <= 0) {
+            throw new IllegalArgumentException("记录数据异常，无法冲销库存");
+        }
+        int affected;
+        if (record.getType() != null && record.getType() == StockRecord.TYPE_IN) {
+            // 入库单：当时 stock + quantity，现在要 stock - quantity（WHERE stock >= quantity 防扣成负数）
+            affected = productMapper.decreaseStock(record.getProductId(), record.getQuantity());
+            if (affected == 0) {
+                throw new IllegalArgumentException("库存不足，无法删除该入库单");
+            }
+        } else if (record.getType() != null && record.getType() == StockRecord.TYPE_OUT) {
+            // 出库单：当时 stock - quantity，现在要 stock + quantity 回补
+            affected = productMapper.increaseStock(record.getProductId(), record.getQuantity());
+            if (affected == 0) {
+                throw new IllegalArgumentException("商品不存在，无法回补库存");
+            }
+        } else {
+            throw new IllegalArgumentException("出入库类型不合法，无法冲销库存");
+        }
     }
 
     @Override

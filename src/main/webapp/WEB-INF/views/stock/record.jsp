@@ -98,7 +98,7 @@
     }
 
     function deleteOne(id) {
-        if (!confirm('确定删除该记录吗？（库存不会自动回滚）')) return;
+        if (!confirm('删除记录将同时冲销对应库存，确定继续吗？')) return;
         $.post(ctxPath + '/stock/delete/' + id, function(res) {
             if (res.code === 1) { showMsg('删除成功', 'success'); loadData(); }
             else showMsg('删除失败：' + res.msg, 'error');
@@ -108,7 +108,7 @@
         var ids = [];
         $('.itemCheck:checked').each(function() { ids.push($(this).val()); });
         if (!ids.length) { showMsg('请至少选择一条记录', 'error'); return; }
-        if (!confirm('确定要删除选中的 ' + ids.length + ' 条记录吗？')) return;
+        if (!confirm('批量删除 ' + ids.length + ' 条记录将同时冲销对应库存，确定继续吗？')) return;
         $.post(ctxPath + '/stock/delete/batch', { ids: ids.join(',') }, function(res) {
             if (res.code === 1) { showMsg('批量删除成功', 'success'); loadData(); }
             else showMsg('批量删除失败：' + res.msg, 'error');

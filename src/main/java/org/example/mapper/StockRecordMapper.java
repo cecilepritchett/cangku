@@ -12,8 +12,6 @@ public interface StockRecordMapper {
 
     int deleteStockRecordById(@Param("id") Integer id);
 
-    int deleteStockRecords(@Param("ids") List<Integer> ids);
-
     StockRecord selectStockRecordById(@Param("id") Integer id);
 
     /** 多条件查询（商品关键字 / 类型 / 供应商），动态 SQL */

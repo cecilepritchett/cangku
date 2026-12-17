@@ -98,7 +98,11 @@ public class StockRecordController {
         try {
             boolean success = stockRecordService.deleteRecord(id);
             result.put("code", success ? 1 : 0);
-            result.put("msg", success ? "删除成功" : "删除失败");
+            result.put("msg", success ? "删除成功（已同时冲销库存）" : "删除失败");
+        } catch (IllegalArgumentException e) {
+            // 业务校验失败（如删入库单时库存不足），转友好提示
+            result.put("code", 0);
+            result.put("msg", e.getMessage());
         } catch (Exception e) {
             logger.error("删除记录失败", e);
             result.put("code", -1);
@@ -120,7 +124,11 @@ public class StockRecordController {
             }
             boolean success = stockRecordService.deleteRecords(ids);
             result.put("code", success ? 1 : 0);
-            result.put("msg", success ? "批量删除成功" : "批量删除失败");
+            result.put("msg", success ? "批量删除成功（已同时冲销库存）" : "批量删除失败");
+        } catch (IllegalArgumentException e) {
+            // 任意一条冲销失败整批回滚，把原因返回给前端
+            result.put("code", 0);
+            result.put("msg", e.getMessage());
         } catch (Exception e) {
             logger.error("批量删除记录失败", e);
             result.put("code", -1);
